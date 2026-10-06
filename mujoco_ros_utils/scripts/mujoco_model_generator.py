@@ -353,3 +353,12 @@ with open(config_path) as file:
             generate_xml(output_urdf_path, mujoco_path)
 
             process_xml(output_urdf_path, mujoco_path)
+
+            # Validate the post-processed model as well. The first compile only
+            # checks the intermediate URDF before actuators and sensors are added.
+            validated_path = os.path.join(workdir_path, "validated.xml")
+            if os.path.isfile(validated_path):
+                os.remove(validated_path)
+            generate_xml(mujoco_path, validated_path)
+            if not os.path.isfile(validated_path):
+                raise RuntimeError("MuJoCo failed to compile {}".format(mujoco_path))
