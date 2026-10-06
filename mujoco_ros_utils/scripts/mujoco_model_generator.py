@@ -8,10 +8,9 @@ import rospkg
 import os
 import sys
 import rospy
-import shutil
 import shlex
 from copy import deepcopy
-from convert import convert_dae_to_stl
+from convert import copy_or_convert_mesh_to_stl
 
 rotor_list = []
 joint_list = []
@@ -82,25 +81,23 @@ def process_urdf(package, urdf_path, workdir_path):
                     # generate stl in mujoco workdir
                     _, ex = os.path.splitext(filepath)
                     if(ex == ".stl" or ex == ".STL"): # used mesh is originally stl
-                        shutil.copy(filepath, workdir_path)
                         mujoco_mesh_path = os.path.join(workdir_path, get_filename(filepath))
+                        copy_or_convert_mesh_to_stl(filepath, mujoco_mesh_path)
 
                     elif(ex == ".dae" or ex == ".DAE"): # used mesh is originally dae, need to copy stl if exist, otherwise convert to stl
                         dae_path = filepath
                         stl_path = remove_extension(filepath) + ".stl"
                         STL_path = remove_extension(filepath) + ".STL"
-                        if os.path.isfile(stl_path): # stl exist, copy stl
-                            shutil.copy(stl_path, workdir_path)
-                            print("{} already exist, copy to {}".format(stl_path, workdir_path))
-                            mujoco_mesh_path = stl_path
-                        elif os.path.isfile(STL_path): # STL exist, copy STL
-                            shutil.copy(STL_path, workdir_path)
-                            print("{} already exist, copy to {}".format(STL_path, workdir_path))
-                            mujoco_mesh_path = STL_path
+                        if os.path.isfile(stl_path): # stl exists; copy or reduce it
+                            mujoco_mesh_path = os.path.join(workdir_path, get_filename(stl_path))
+                            copy_or_convert_mesh_to_stl(stl_path, mujoco_mesh_path)
+                        elif os.path.isfile(STL_path): # STL exists; copy or reduce it
+                            mujoco_mesh_path = os.path.join(workdir_path, get_filename(STL_path))
+                            copy_or_convert_mesh_to_stl(STL_path, mujoco_mesh_path)
                         else:
                             print("{} not exist, convert {} to stl".format(stl_path, dae_path))
-                            convert_dae_to_stl(dae_path, os.path.join(workdir_path, get_filename(stl_path)))
-                            mujoco_mesh_path = stl_path
+                            mujoco_mesh_path = os.path.join(workdir_path, get_filename(stl_path))
+                            copy_or_convert_mesh_to_stl(dae_path, mujoco_mesh_path)
 
                     filename = get_filename(mujoco_mesh_path)
 
