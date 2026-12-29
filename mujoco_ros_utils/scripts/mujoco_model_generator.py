@@ -275,6 +275,8 @@ def process_xml(urdf_path, mujoco_path):
     for rotor in rotor_list:
         rotor_elem = ET.Element("motor")
         rotor_elem.set("name", rotor)
+        # Keep rotors separate from the default joint actuator group (0).
+        rotor_elem.set("group", "1")
         rotor_elem.set("ctrllimited", "true")
         rotor_elem.set("ctrlrange", thrusts[rotor])
         rotor_elem.set("gear", "0 0 1 0 0 " + str(float(m_f_rate) * float(rotor_axis_dict[rotor])))
